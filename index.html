@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Car Monitor 208</title>
+<style>
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+        background: #03060c;
+        font-family: -apple-system, 'Segoe UI', 'Poppins', system-ui, sans-serif;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        padding: 2px;
+    }
+
+    /* Container principal otimizado para 1.47" (tela de relógio) */
+    .dashboard {
+        width: 100%;
+        max-width: 100%;
+        height: auto;
+        max-height: 100vh;
+        background: radial-gradient(ellipse at 30% 20%, #0b1120, #03060c);
+        border-radius: 20px;
+        overflow-y: auto;
+        overflow-x: hidden;
+        padding: 6px 6px 12px 6px;
+        scroll-behavior: smooth;
+        border: 1px solid rgba(0, 224, 255, 0.2);
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .dashboard::-webkit-scrollbar {
+        width: 2px;
+    }
+    .dashboard::-webkit-scrollbar-track {
+        background: #1a1f2c;
+        border-radius: 10px;
+    }
+    .dashboard::-webkit-scrollbar-thumb {
+        background: #00e0ff;
+        border-radius: 10px;
+    }
+
+    /* Header compacto para tela pequena */
+    .vehicle-header {
+        text-align: center;
+        margin-bottom: 6px;
+        position: sticky;
+        top: 0;
+        background: rgba(5, 8, 15, 0.9);
+        backdrop-filter: blur(8px);
+        border-radius: 30px;
+        padding: 4px 6px;
+        z-index: 10;
+    }
+    .model-badge {
+        font-size: 0.75rem;
+        font-weight: 800;
+        background: linear-gradient(135deg, #fff, #00e0ff);
+        background-clip: text;
+        -webkit-background-clip: text;
+        color: transparent;
+    }
+    .sub-info {
+        font-size: 0.45rem;
+        color: #7e8aa8;
+        display: flex;
+        justify-content: center;
+        gap: 8px;
+        margin-top: 1px;
+    }
+
+    /* Cards ultra compactos */
+    .card {
+        background: rgba(12, 18, 28, 0.75);
+        backdrop-filter: blur(4px);
+        border-radius: 16px;
+        padding: 6px 8px;
+        margin-bottom: 6px;
+        border: 1px solid rgba(0, 224, 255, 0.2);
+    }
+    .card-title {
+        font-size: 0.55rem;
+        text-transform: uppercase;
+        font-weight: 700;
+        letter-spacing: 0.8px;
+        color: #5bc0ff;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        margin-bottom: 5px;
+        border-left: 2px solid #00e0ff;
+        padding-left: 6px;
+    }
+    .input-row {
+        display: flex;
+        gap: 4px;
+        margin-bottom: 5px;
+        flex-wrap: wrap;
+    }
+    .input-group-sm {
+        flex: 1;
+        min-width: 55px;
+    }
+    .input-group-sm label {
+        font-size: 0.4rem;
+        color: #9aabcf;
+        display: block;
+        margin-bottom: 1px;
+        text-align: center;
+    }
+    .input-mini {
+        width: 100%;
+        background: #0c1120;
+        border: 1px solid #2a3452;
+        border-radius: 12px;
+        padding: 5px 3px;
+        font-size: 0.55rem;
+        color: #eef5ff;
+        text-align: center;
+        font-weight: 500;
+        outline: none;
+    }
+    .input-mini:focus {
+        border-color: #00e0ff;
+        box-shadow: 0 0 4px rgba(0,224,255,0.3);
+    }
+    select.input-mini {
+        font-size: 0.5rem;
+        padding: 4px 2px;
+    }
+
+    /* Status grid compacto */
+    .status-grid {
+        display: flex;
+        gap: 4px;
+        margin-top: 4px;
+        flex-wrap: wrap;
+    }
+    .status-item {
+        flex: 1;
+        min-width: 50px;
+        background: #0a0f1a;
+        border-radius: 14px;
+        padding: 4px 2px;
+        text-align: center;
+    }
+    .status-label {
+        font-size: 0.4rem;
+        color: #8d9dcc;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+    }
+    .status-value {
+        font-size: 0.65rem;
+        font-weight: 800;
+        margin-top: 2px;
+        display: flex;
+        align-items: baseline;
+        justify-content: center;
+        gap: 2px;
+    }
+    .good { color: #2effb0; }
+    .warning { color: #ffb347; }
+    .danger { color: #ff5a5a; }
+
+    /* Botões compactos */
+    .btn-action {
+        background: linear-gradient(95deg, #0088ff, #00ccff);
+        border: none;
+        border-radius: 28px;
+        padding: 6px;
+        font-size: 0.6rem;
+        font-weight: 700;
+        color: white;
+        width: 100%;
+        margin: 4px 0 2px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        cursor: pointer;
+    }
+    .btn-action:active { transform: scale(0.97); }
+    .btn-clear {
+        background: linear-gradient(95deg, #ff4444, #aa2222);
+    }
+
+    /* Resultado block compacto */
+    .result-block {
+        background: #03070fcc;
+        border-radius: 14px;
+        padding: 5px;
+        margin-top: 4px;
+    }
+    .result-line {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.55rem;
+        padding: 3px 0;
+        border-bottom: 1px dashed #2a3455;
+    }
+    .result-value {
+        font-weight: 700;
+        color: #00f2ff;
+    }
+    .highlight-value {
+        color: #ffd966;
+        font-size: 0.65rem;
+    }
+
+    /* Alertas */
+    .alert-msg {
+        font-size: 0.5rem;
+        text-align: center;
+        padding: 3px;
+        background: #ff660011;
+        border-radius: 20px;
+        margin-top: 3px;
+        color: #ffaa66;
+    }
+    .success-msg {
+        background: #00aa4411;
+        color: #88ffaa;
+    }
+    
+    .button-group {
+        display: flex;
+        gap: 6px;
+        margin-top: 4px;
+    }
+    .button-group .btn-action {
+        flex: 1;
+    }
+    
+    /* Texto pequeno */
+    .tiny-text {
+        font-size: 0.4rem;
+        text-align: center;
+        color: #5c6a8a;
+        margin-top: 4px;
+    }
+    
+    /* Ajuste para telas muito pequenas (1.47") */
+    @media (max-width: 200px) {
+        .input-group-sm {
+            min-width: 45px;
+        }
+        .input-mini {
+            font-size: 0.45rem;
+            padding: 3px 2px;
+        }
+        .status-value {
+            font-size: 0.55rem;
+        }
+        .result-line {
+            font-size: 0.45rem;
+        }
+        .card-title {
+            font-size: 0.45rem;
+        }
+        .btn-action {
+            font-size: 0.5rem;
+            padding: 5px;
+        }
+    }
+</style>
+</head>
+<body>
+<div class="dashboard">
+    <div class="vehicle-header">
+        <div class="model-badge">⚡ 208 MONITOR</div>
+        <div class="sub-info">
+            <span>📟 1.47"</span>
+            <span>💾 <span id="saveStatus">auto</span></span>
+        </div>
+    </div>
+
+    <!-- CARD 1: CONSUMO -->
+    <div class="card">
+        <div class="card-title">⛽ CONSUMO</div>
+        <div class="input-row">
+            <div class="input-group-sm"><label>KM INICIAL</label><input type="number" id="kmInicial" class="input-mini" placeholder="0" step="0.1"></div>
+            <div class="input-group-sm"><label>KM FINAL</label><input type="number" id="kmFinal" class="input-mini" placeholder="0" step="0.1"></div>
+        </div>
+        <div class="input-row">
+            <div class="input-group-sm"><label>R$/L</label><input type="number" id="precoCombustivel" class="input-mini" placeholder="5.79" step="0.01"></div>
+            <div class="input-group-sm"><label>GASTO R$</label><input type="number" id="valorGasto" class="input-mini" placeholder="0" step="0.01"></div>
+        </div>
+        <div class="result-block">
+            <div class="result-line"><span>📏 Distância</span><span class="result-value" id="distanciaVal">0 km</span></div>
+            <div class="result-line"><span>⛽ Litros</span><span class="result-value" id="litrosVal">0 L</span></div>
+            <div class="result-line"><span>📈 CONSUMO</span><span class="result-value highlight-value" id="consumoCalculado">-- km/L</span></div>
+            <div class="result-line"><span>💰 Custo/km</span><span class="result-value" id="custoKmVal">R$ --</span></div>
+        </div>
+        <button class="btn-action" id="calcConsumoBtn">🔄 CALCULAR</button>
+        <div id="consumoMsg" class="alert-msg" style="display: none;"></div>
+    </div>
+
+    <!-- CARD 2: ÓLEO -->
+    <div class="card">
+        <div class="card-title">🛢️ ÓLEO</div>
+        <div class="status-grid">
+            <div class="status-item"><div class="status-label">NÍVEL</div><div class="status-value" id="oleoNivel">--</div></div>
+            <div class="status-item"><div class="status-label">KM TROCA</div><div class="status-value" id="oleoKmTroca">--</div></div>
+            <div class="status-item"><div class="status-label">SAÚDE</div><div class="status-value" id="oleoSaude">--</div></div>
+        </div>
+        <div class="input-row">
+            <div class="input-group-sm"><label>KM ATUAL</label><input type="number" id="kmAtualOleo" class="input-mini" placeholder="0"></div>
+            <div class="input-group-sm"><label>ÚLT. TROCA</label><input type="number" id="ultimaTrocaOleo" class="input-mini" placeholder="0"></div>
+        </div>
+        <div class="input-row">
+            <div class="input-group-sm"><label>NÍVEL</label>
+                <select id="nivelOleo" class="input-mini">
+                    <option value="ideal">✅ Ideal</option>
+                    <option value="medio">⚠️ Médio</option>
+                    <option value="baixo">❌ Baixo</option>
+                </select>
+            </div>
+        </div>
+        <button class="btn-action" id="verificarOleoBtn">🔧 VERIFICAR</button>
+        <div id="oleoMsg" class="alert-msg" style="display: none;"></div>
+    </div>
+
+    <!-- CARD 3: PNEUS -->
+    <div class="card">
+        <div class="card-title">🛞 PNEUS (psi)</div>
+        <div class="status-grid">
+            <div class="status-item"><div class="status-label">DE</div><div class="status-value" id="pneuDE">--</div></div>
+            <div class="status-item"><div class="status-label">DD</div><div class="status-value" id="pneuDD">--</div></div>
+            <div class="status-item"><div class="status-label">TE</div><div class="status-value" id="pneuTE">--</div></div>
+            <div class="status-item"><div class="status-label">TD</div><div class="status-value" id="pneuTD">--</div></div>
+        </div>
+        <div class="input-row">
+            <div class="input-group-sm"><label>DE</label><input type="number" id="pressaoDE" class="input-mini" placeholder="32"></div>
+            <div class="input-group-sm"><label>DD</label><input type="number" id="pressaoDD" class="input-mini" placeholder="32"></div>
+            <div class="input-group-sm"><label>TE</label><input type="number" id="pressaoTE" class="input-mini" placeholder="30"></div>
+            <div class="input-group-sm"><label>TD</label><input type="number" id="pressaoTD" class="input-mini" placeholder="30"></div>
+        </div>
+        <div class="input-row">
+            <div class="input-group-sm"><label>IDEAL</label><input type="number" id="pressaoIdeal" class="input-mini" value="33"></div>
+            <div class="input-group-sm"><label>±TOL</label><input type="number" id="tolerancia" class="input-mini" value="3"></div>
+        </div>
+        <button class="btn-action" id="verificarPneusBtn">🛞 VERIFICAR</button>
+        <div id="pneusMsg" class="alert-msg" style="display: none;"></div>
+    </div>
+
+    <!-- CARD 4: RESUMO + LIMPAR -->
+    <div class="card">
+        <div class="card-title">⚠️ ALERTAS</div>
+        <div id="resumoAlertas" style="font-size:0.5rem; text-align:center; padding:4px;">✅ OK</div>
+        <div class="button-group">
+            <button class="btn-action btn-clear" id="clearDataBtn">🗑️ LIMPAR</button>
+        </div>
+        <div class="tiny-text">💾 Dados salvos automático</div>
+    </div>
+</div>
+
+<script>
+    // STORAGE KEYS
+    const STORAGE_KEYS = {
+        kmInicial: 'c_kmInicial', kmFinal: 'c_kmFinal', precoCombustivel: 'c_preco', valorGasto: 'c_gasto',
+        kmAtualOleo: 'o_kmAtual', ultimaTrocaOleo: 'o_ultima', nivelOleo: 'o_nivel',
+        pressaoDE: 'p_de', pressaoDD: 'p_dd', pressaoTE: 'p_te', pressaoTD: 'p_td',
+        pressaoIdeal: 'p_ideal', tolerancia: 'p_tol'
+    };
+    
+    function salvarTodos() {
+        for (const [id, key] of Object.entries(STORAGE_KEYS)) {
+            const el = document.getElementById(id);
+            if (el) localStorage.setItem(key, el.value);
+        }
+        const statusSpan = document.getElementById('saveStatus');
+        if (statusSpan) {
+            statusSpan.innerHTML = '💾';
+            setTimeout(() => { if(statusSpan) statusSpan.innerHTML = 'auto'; }, 800);
+        }
+    }
+    
+    function carregarTodos() {
+        for (const [id, key] of Object.entries(STORAGE_KEYS)) {
+            const el = document.getElementById(id);
+            if (el) {
+                const val = localStorage.getItem(key);
+                if (val !== null && val !== "") el.value = val;
+            }
+        }
+    }
+    
+    function limparTodos() {
+        if (confirm('Limpar todos os dados?')) {
+            for (const key of Object.values(STORAGE_KEYS)) localStorage.removeItem(key);
+            document.getElementById('kmInicial').value = '';
+            document.getElementById('kmFinal').value = '';
+            document.getElementById('precoCombustivel').value = '';
+            document.getElementById('valorGasto').value = '';
+            document.getElementById('kmAtualOleo').value = '';
+            document.getElementById('ultimaTrocaOleo').value = '';
+            document.getElementById('nivelOleo').value = 'ideal';
+            document.getElementById('pressaoDE').value = '';
+            document.getElementById('pressaoDD').value = '';
+            document.getElementById('pressaoTE').value = '';
+            document.getElementById('pressaoTD').value = '';
+            document.getElementById('pressaoIdeal').value = '33';
+            document.getElementById('tolerancia').value = '3';
+            calcularConsumo();
+            verificarOleo();
+            verificarPneus();
+        }
+    }
+    
+    function calcularConsumo() {
+        const ki = parseFloat(document.getElementById('kmInicial').value);
+        const kf = parseFloat(document.getElementById('kmFinal').value);
+        const preco = parseFloat(document.getElementById('precoCombustivel').value);
+        const gasto = parseFloat(document.getElementById('valorGasto').value);
+        
+        if (isNaN(ki) || isNaN(kf) || isNaN(preco) || isNaN(gasto) || preco <= 0 || gasto <= 0 || kf < ki) {
+            document.getElementById('distanciaVal').innerText = '0 km';
+            document.getElementById('litrosVal').innerText = '0 L';
+            document.getElementById('consumoCalculado').innerText = '-- km/L';
+            document.getElementById('custoKmVal').innerText = 'R$ --';
+            salvarTodos();
+            return;
+        }
+        
+        const dist = kf - ki;
+        const litros = gasto / preco;
+        const consumo = dist / litros;
+        const custoKm = gasto / dist;
+        
+        document.getElementById('distanciaVal').innerText = dist.toFixed(0) + ' km';
+        document.getElementById('litrosVal').innerText = litros.toFixed(1) + ' L';
+        document.getElementById('consumoCalculado').innerHTML = (consumo > 0 && isFinite(consumo)) ? consumo.toFixed(1) + ' km/L' : '--';
+        document.getElementById('custoKmVal').innerText = 'R$ ' + custoKm.toFixed(2);
+        
+        const msgDiv = document.getElementById('consumoMsg');
+        if (consumo > 0 && isFinite(consumo) && consumo < 9) {
+            msgDiv.style.display = 'block';
+            msgDiv.innerHTML = '⚠️ Consumo alto';
+        } else if (consumo >= 13) {
+            msgDiv.style.display = 'block';
+            msgDiv.innerHTML = '✅ Econômico!';
+            msgDiv.className = 'alert-msg success-msg';
+        } else {
+            msgDiv.style.display = 'none';
+        }
+        salvarTodos();
+    }
+    
+    function verificarOleo() {
+        const kmAtual = parseFloat(document.getElementById('kmAtualOleo').value);
+        const ultima = parseFloat(document.getElementById('ultimaTrocaOleo').value);
+        const nivel = document.getElementById('nivelOleo').value;
+        
+        // Nível
+        const nivelSpan = document.getElementById('oleoNivel');
+        if (nivel === 'ideal') nivelSpan.innerHTML = '<span class="good">✅</span>';
+        else if (nivel === 'medio') nivelSpan.innerHTML = '<span class="warning">⚠️</span>';
+        else nivelSpan.innerHTML = '<span class="danger">❌</span>';
+        
+        // KM desde troca
+        const kmSpan = document.getElementById('oleoKmTroca');
+        const saudeSpan = document.getElementById('oleoSaude');
+        let msg = '';
+        
+        if (!isNaN(kmAtual) && !isNaN(ultima) && ultima > 0 && kmAtual >= ultima) {
+            const kmRod = kmAtual - ultima;
+            kmSpan.innerHTML = kmRod + 'km';
+            if (kmRod >= 10000) {
+                saudeSpan.innerHTML = '<span class="danger">URGENTE</span>';
+                msg = '⚠️ Trocar óleo!';
+            } else if (kmRod >= 7500) {
+                saudeSpan.innerHTML = '<span class="warning">EM BREVE</span>';
+                msg = '🔧 Troca próxima';
+            } else {
+                saudeSpan.innerHTML = '<span class="good">OK</span>';
+            }
+        } else {
+            kmSpan.innerHTML = '--';
+            saudeSpan.innerHTML = '<span class="warning">--</span>';
+        }
+        
+        if (nivel === 'baixo') msg += ' Nível baixo!';
+        const msgDiv = document.getElementById('oleoMsg');
+        if (msg) {
+            msgDiv.style.display = 'block';
+            msgDiv.innerHTML = msg;
+        } else {
+            msgDiv.style.display = 'none';
+        }
+        salvarTodos();
+        atualizarResumo();
+    }
+    
+    function verificarPneus() {
+        const pneus = [
+            { val: parseFloat(document.getElementById('pressaoDE').value), span: document.getElementById('pneuDE') },
+            { val: parseFloat(document.getElementById('pressaoDD').value), span: document.getElementById('pneuDD') },
+            { val: parseFloat(document.getElementById('pressaoTE').value), span: document.getElementById('pneuTE') },
+            { val: parseFloat(document.getElementById('pressaoTD').value), span: document.getElementById('pneuTD') }
+        ];
+        const ideal = parseFloat(document.getElementById('pressaoIdeal').value) || 33;
+        const tol = parseFloat(document.getElementById('tolerancia').value) || 3;
+        let alertas = [];
+        
+        pneus.forEach((p, i) => {
+            if (!isNaN(p.val) && p.val > 0) {
+                if (p.val < ideal - tol) {
+                    p.span.innerHTML = `<span class="danger">${p.val}↓</span>`;
+                    alertas.push(`pneu ${i+1}`);
+                } else if (p.val > ideal + tol) {
+                    p.span.innerHTML = `<span class="warning">${p.val}↑</span>`;
+                    alertas.push(`pneu ${i+1}`);
+                } else {
+                    p.span.innerHTML = `<span class="good">${p.val}</span>`;
+                }
+            } else {
+                p.span.innerHTML = `<span class="warning">--</span>`;
+            }
+        });
+        
+        const msgDiv = document.getElementById('pneusMsg');
+        if (alertas.length > 0) {
+            msgDiv.style.display = 'block';
+            msgDiv.innerHTML = `⚠️ ${alertas.length} pneu(s) fora`;
+        } else {
+            msgDiv.style.display = 'none';
+        }
+        salvarTodos();
+        atualizarResumo();
+    }
+    
+    function atualizarResumo() {
+        let alertas = [];
+        
+        // Óleo
+        const kmAtual = parseFloat(document.getElementById('kmAtualOleo').value);
+        const ultima = parseFloat(document.getElementById('ultimaTrocaOleo').value);
+        const nivel = document.getElementById('nivelOleo').value;
+        if (!isNaN(kmAtual) && !isNaN(ultima) && ultima > 0 && (kmAtual - ultima) >= 10000) alertas.push('🛢️ Troca óleo');
+        if (nivel === 'baixo') alertas.push('🛢️ Nível baixo');
+        
+        // Pneus
+        const ideal = parseFloat(document.getElementById('pressaoIdeal').value) || 33;
+        const tol = parseFloat(document.getElementById('tolerancia').value) || 3;
+        const pneus = ['pressaoDE','pressaoDD','pressaoTE','pressaoTD'];
+        pneus.forEach(p => {
+            const val = parseFloat(document.getElementById(p).value);
+            if (!isNaN(val) && val > 0 && (val < ideal - tol || val > ideal + tol)) alertas.push('🛞 Pressão');
+        });
+        
+        const resumo = document.getElementById('resumoAlertas');
+        if (alertas.length === 0) {
+            resumo.innerHTML = '✅ Tudo OK';
+            resumo.style.color = '#a2ffb0';
+        } else {
+            resumo.innerHTML = alertas.slice(0,2).join(' • ');
+            resumo.style.color = '#ffc285';
+        }
+    }
+    
+    // Eventos
+    document.getElementById('calcConsumoBtn').addEventListener('click', calcularConsumo);
+    document.getElementById('verificarOleoBtn').addEventListener('click', verificarOleo);
+    document.getElementById('verificarPneusBtn').addEventListener('click', verificarPneus);
+    document.getElementById('clearDataBtn').addEventListener('click', limparTodos);
+    
+    ['kmInicial','kmFinal','precoCombustivel','valorGasto'].forEach(id => {
+        document.getElementById(id).addEventListener('input', calcularConsumo);
+    });
+    ['kmAtualOleo','ultimaTrocaOleo','nivelOleo'].forEach(id => {
+        document.getElementById(id).addEventListener('input', verificarOleo);
+        document.getElementById(id).addEventListener('change', verificarOleo);
+    });
+    ['pressaoDE','pressaoDD','pressaoTE','pressaoTD','pressaoIdeal','tolerancia'].forEach(id => {
+        document.getElementById(id).addEventListener('input', verificarPneus);
+    });
+    
+    window.addEventListener('DOMContentLoaded', () => {
+        carregarTodos();
+        calcularConsumo();
+        verificarOleo();
+        verificarPneus();
+    });
+</script>
+</body>
+</html>
